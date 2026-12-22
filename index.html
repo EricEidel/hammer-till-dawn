@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hammer till dawn</title>
+<meta name="description" content="Hold to run, let go to slam. Keep a fire burning until the sun comes up. A small browser game for phone and computer.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Hammer till dawn">
+<meta property="og:description" content="Hold to run, let go to slam. Keep a fire burning until the sun comes up. A small browser game for phone and computer.">
+<meta property="og:url" content="https://ericeidel.github.io/hammer-till-dawn/">
+<meta property="og:image" content="https://ericeidel.github.io/hammer-till-dawn/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@700&family=Grenze:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark;--leather:#4a2a1c;--leather-deep:#321b12;--gold:#e6a534;--gold-deep:#a86d1f;--cloth:#36369a;--cloth-deep:#27276f;--cream:#fbecd0;--sun:#ffd27a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#6f8a30;color:var(--cream);font:500 18px/1.4 Grenze,Georgia,serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;image-rendering:pixelated;outline:0}
+.shade{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 55%,rgba(30,16,30,.5));transition:background-color 1s}
+[data-mode=dark] .shade{background-color:rgba(18,10,34,.55)}
+h1,h2,p{margin:0}
+h1,h2,#say,#labels b{font-family:"Grenze Gotisch",Georgia,serif;font-weight:700;color:var(--sun)}
+button{font:600 18px/1.1 Grenze,Georgia,serif;color:var(--cream);cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.plate{background:linear-gradient(#57331f,var(--leather) 40%,var(--leather-deep));border:2px solid var(--gold);border-radius:5px;box-shadow:inset 0 0 0 3px var(--leather-deep),inset 0 0 0 4px var(--gold-deep),0 5px 0 rgba(38,20,14,.45)}
+.cloth{background:linear-gradient(#4545b4,var(--cloth) 45%,var(--cloth-deep));border:2px solid var(--gold);border-radius:5px;box-shadow:inset 0 0 0 3px var(--cloth-deep),inset 0 0 0 4px var(--gold-deep),0 5px 0 rgba(38,20,14,.45)}
+.cloth:active{transform:translateY(3px)}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.card{position:fixed;padding:30px 32px 32px;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+.card button{position:relative;overflow:hidden;width:100%;min-height:60px;padding:12px 18px;font-size:23px}
+.card button:disabled{cursor:progress}
+#title{left:max(5vw,20px);top:50%;transform:translateY(-50%);width:min(420px,42vw)}
+#title h1{font-size:clamp(44px,5.4vw,66px);line-height:.92;margin-bottom:14px}
+#title p{font-size:21px;line-height:1.35;margin-bottom:20px}
+[data-mode=title] #title,[data-mode=dark] #over{opacity:1;visibility:visible}
+#over{left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,calc(100vw - 32px));text-align:center;transition-delay:.7s}
+#over h2{font-size:42px;line-height:1;margin-bottom:12px}
+#final{font-size:24px;font-weight:600}
+#best{margin-bottom:20px}
+#bar{position:absolute;left:0;bottom:0;height:6px;width:0;background:var(--gold)}
+
+#hud{position:fixed;inset:16px 16px auto;display:grid;grid-template-columns:1fr minmax(0,380px) 1fr;gap:12px;align-items:start;pointer-events:none;transition:opacity .4s}
+[data-mode=title] #hud{opacity:0;visibility:hidden}
+#tally{justify-self:start;padding:9px 18px 8px;display:flex;align-items:baseline;gap:10px}
+#score{font:700 30px/1 "Grenze Gotisch",Georgia,serif;color:var(--sun);min-width:1.2ch}
+#sky{display:grid;grid-template-columns:24px minmax(0,1fr) 28px;align-items:center;gap:10px;padding:11px 16px}
+#sky svg{width:100%;height:auto}
+#track{position:relative;height:16px;border-radius:8px;background:#1f1330;box-shadow:inset 0 2px 3px rgba(0,0,0,.6);overflow:hidden}
+#dawn{height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#7a4bb0,#e0663a 60%,#ffd45e);transition:width .25s}
+#options{justify-self:end;display:flex;gap:8px;pointer-events:auto}
+#options button{display:grid;place-items:center;width:46px;height:46px;padding:0}
+#options svg{width:22px;height:22px}
+#options [aria-pressed=true]{background:linear-gradient(#f3bb52,var(--gold) 45%,#c98722);color:#2c170d;box-shadow:inset 0 0 0 3px #c98722,0 5px 0 rgba(38,20,14,.45)}
+#hint{position:fixed;left:50%;bottom:max(34px,6vh);transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 32px));text-align:center;font-size:22px;line-height:1.25;padding:10px 20px;background:rgba(50,27,18,.88);border-radius:5px;pointer-events:none}
+#say{position:fixed;left:0;right:0;top:70%;text-align:center;font-size:clamp(40px,7vw,72px);line-height:1;padding:0 16px;text-shadow:0 3px 0 #6b3414,0 6px 18px rgba(60,24,8,.6);opacity:0;transform:scale(.85);transition:opacity .3s,transform .4s cubic-bezier(.2,1.6,.4,1);pointer-events:none}
+#say.on{opacity:1;transform:none}
+#labels{position:fixed;inset:0;pointer-events:none}
+#labels b{position:absolute;translate:-50% -50%;text-shadow:0 2px 0 #6b3414,0 0 10px rgba(60,24,8,.7);animation:up 1s forwards}
+@keyframes up{0%{transform:scale(.4)}18%{transform:scale(1.15)}30%{transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-54px)}}
+#stick{position:fixed;left:-58px;top:-58px;width:116px;height:116px;border-radius:50%;border:3px solid rgba(251,236,208,.55);background:rgba(50,27,18,.22);pointer-events:none}
+#stick i{position:absolute;left:29px;top:29px;width:52px;height:52px;border-radius:50%;background:var(--gold);border:3px solid var(--cream)}
+[hidden]{display:none!important}
+@media(max-width:860px){#hud{inset:12px 12px auto;grid-template-columns:1fr minmax(0,300px) 1fr}}
+@media(max-width:860px) and (max-aspect-ratio:1/1){#hud{grid-template-columns:auto 1fr;inset:12px 12px auto;gap:10px}#sky{grid-column:1/-1;grid-row:2}}
+@media(max-aspect-ratio:1/1){#title{left:16px;right:16px;width:auto;max-width:520px;margin-inline:auto;top:auto;bottom:20px;transform:none;padding:22px 24px 26px}#title h1{font-size:46px}#title p{font-size:20px;margin-bottom:16px}#hint{bottom:auto;top:146px;font-size:19px;padding:8px 16px}}
+@media(max-height:460px){.card{padding:18px 22px 20px}#title h1,#over h2{font-size:36px;margin-bottom:6px}#title p{font-size:18px;margin-bottom:12px}#hint{bottom:14px;font-size:19px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}#labels b{animation:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body data-mode="title">
+<canvas id="view" aria-label="An isometric town square at night, with a dwarf paladin keeping four fires burning"></canvas>
+<div class="shade"></div>
+<div id="labels" aria-hidden="true"></div>
+<div id="say" role="status"></div>
+<p id="hint" hidden></p>
+<div id="stick" hidden><i></i></div>
+
+<div id="hud" inert>
+  <div id="tally" class="plate"><span id="score">0</span><span id="night">Night 1</span></div>
+  <div id="sky" class="plate" role="img" aria-label="Time until dawn">
+    <svg viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 1 1 9.500 4 7 7 0 0 0 20 14.500z"/></svg>
+    <div id="track"><div id="dawn"></div></div>
+    <svg viewBox="0 0 24 24" style="color:var(--sun)"><path d="M12 7.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zM12 1.500v2.500M12 20v2.500M1.500 12H4M20 12h2.500M4.600 4.600l1.700 1.700M17.700 17.700l1.700 1.700M4.600 19.400l1.700-1.700M17.700 6.300l1.700-1.700"/></svg>
+  </div>
+  <nav id="options" aria-label="View options">
+    <button id="retro" class="cloth" aria-pressed="false" aria-label="Retro pixels" title="Retro pixels (R)"><svg viewBox="0 0 24 24"><path d="M4 4h5v5H4zM15 4h5v5h-5zM9.500 9.500h5v5h-5zM4 15h5v5H4zM15 15h5v5h-5z"/></svg></button>
+    <button id="rig" class="cloth" aria-pressed="false" aria-label="Show the skeleton" title="Show the skeleton (B)"><svg viewBox="0 0 24 24"><path d="M7.500 9.800a2.600 2.600 0 1 1 2.300-2.300l6.700 6.700a2.600 2.600 0 1 1-2.300 2.300z"/></svg></button>
+    <button id="sound" class="cloth" aria-pressed="true" aria-label="Sound" title="Sound (M)"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg></button>
+  </nav>
+</div>
+
+<main id="title" class="card plate">
+  <h1>Hammer till dawn</h1>
+  <p>Hold to run. Let go to slam. Keep a fire burning until the sun comes up.</p>
+  <button id="enter" class="cloth" disabled><span id="enter-label">Loading</span><span id="bar"></span></button>
+</main>
+<section id="over" class="card plate" inert>
+  <h2>The square went dark</h2>
+  <p id="final"></p>
+  <p id="best"></p>
+  <button id="again" class="cloth">Try again</button>
+</section>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
